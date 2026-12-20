@@ -1,4 +1,11 @@
-.gradle/
-build/
+/.gradle/
+/.gradle-home/
+/.android-user/
+/.tmp/
+**/build/
+/local.properties
+/.idea/
 *.iml
-.idea/
+/signing.properties
+/*.jks
+

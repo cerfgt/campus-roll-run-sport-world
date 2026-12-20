@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The prebuilt GT4 SDK resolves these resources by name at runtime, so the
+     resource shrinker cannot see the references. Keep them explicitly. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/gt4_*,@style/gt4_*,@layout/gt4_*,@drawable/gt4_*,@id/gt4_*" />

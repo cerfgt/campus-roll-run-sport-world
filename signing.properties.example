@@ -1,0 +1,6 @@
+# Local release signing example. Copy to signing.properties and fill in real values.
+# signing.properties is intentionally not included in source handoff.
+RELEASE_STORE_FILE=/absolute/path/to/release.jks
+RELEASE_STORE_PASSWORD=replace-me
+RELEASE_KEY_ALIAS=campus-runner
+RELEASE_KEY_PASSWORD=replace-me

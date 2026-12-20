@@ -1,0 +1,66 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/tab_rope" android:textColor="@color/accent" android:textSize="13sp"
+            android:fontFamily="monospace" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/rope" android:textColor="@color/ink" android:textSize="32sp"
+            android:fontFamily="monospace" android:layout_marginTop="6dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/rope_hint" android:textColor="@color/muted" android:textSize="14sp"
+            android:layout_marginTop="4dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/ai_sport" android:textColor="@color/ink" android:layout_marginTop="14dp" />
+        <Spinner android:id="@+id/sportSelector" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/ai_mode" android:textColor="@color/ink" />
+        <Spinner android:id="@+id/modeSelector" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp" />
+        <EditText android:id="@+id/targetCount" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp"
+            android:hint="@string/target_count" android:inputType="number"
+            android:maxLength="6" android:textColor="@color/ink"
+            android:textColorHint="@color/muted" android:importantForAutofill="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/panel" android:padding="16dp"
+            android:layout_marginTop="12dp" android:minHeight="220dp">
+            <TextView android:id="@+id/scoreLabel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/rope_count"
+                android:textColor="@color/accent" android:textSize="13sp" android:fontFamily="monospace" />
+            <TextView android:id="@+id/count" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="0" android:textColor="@color/accent"
+                android:textSize="64sp" android:fontFamily="monospace" />
+            <TextView android:id="@+id/duration" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/zero_time" android:textColor="@color/ink"
+                android:textSize="24sp" android:fontFamily="monospace" />
+            <TextView android:id="@+id/status" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/idle" android:textColor="@color/muted"
+                android:textSize="14sp" android:accessibilityLiveRegion="polite" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="12dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/start"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/start"
+                android:layout_weight="1" android:layout_marginEnd="4dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/end"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/end_ai"
+                style="@style/Widget.Material3.Button.OutlinedButton" android:layout_weight="1"
+                android:enabled="false" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/skip"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/skip_and_upload" android:layout_marginTop="8dp" android:enabled="false" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/upload"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/upload_rope" android:layout_marginTop="8dp" android:enabled="false" />
+        <CheckBox android:id="@+id/withVideo" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/include_video" android:checked="true"
+            android:textColor="@color/ink" android:layout_marginTop="8dp" />
+        <TextView android:id="@+id/payload" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="@color/muted" android:textSize="11sp"
+            android:fontFamily="monospace" android:textIsSelectable="true" android:layout_marginTop="8dp" />
+    </LinearLayout>
+</ScrollView>

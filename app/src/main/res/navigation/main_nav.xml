@@ -1,0 +1,6 @@
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main_nav" app:startDestination="@id/run">
+    <fragment android:id="@id/run" android:label="@string/run" android:name="com.campus.rollrun.ui.RunFragment" />
+    <fragment android:id="@id/rope" android:label="@string/rope" android:name="com.campus.rollrun.ui.JumpRopeFragment" />
+    <fragment android:id="@id/records" android:label="@string/records" android:name="com.campus.rollrun.ui.RecordsFragment" />
+    <fragment android:id="@id/profile" android:label="@string/profile" android:name="com.campus.rollrun.ui.ProfileFragment" />
+</navigation>

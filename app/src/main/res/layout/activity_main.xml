@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<com.google.android.material.appbar.MaterialToolbar android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/toolbar" app:title="@string/app_name" app:titleTextColor="@color/ink" android:background="@color/bg" android:elevation="0dp" />
+<androidx.fragment.app.FragmentContainerView android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment" android:layout_weight="1" app:navGraph="@navigation/main_nav" app:defaultNavHost="true" />
+<com.google.android.material.bottomnavigation.BottomNavigationView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/bottom_nav" android:contentDescription="@string/nav_description" app:labelVisibilityMode="labeled" app:menu="@menu/bottom_nav" />
+</LinearLayout>

@@ -1,0 +1,68 @@
+plugins { id 'com.android.application' }
+android {
+    namespace = 'com.campus.rollrun'
+    compileSdk = 35
+    defaultConfig {
+        applicationId = 'com.campus.rollrun'
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = '7.3.80'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        multiDexEnabled true
+        javaCompileOptions { annotationProcessorOptions { arguments += ['room.schemaLocation': "$projectDir/schemas".toString()] } }
+        buildConfigField 'String', 'NETLAYER_KEY5', "\"${project.findProperty('NETLAYER_KEY5') ?: ''}\""
+        manifestPlaceholders = [AMAP_KEY: project.findProperty('AMAP_KEY') ?: '']
+    }
+    ndkVersion = '27.2.12479018'
+    signingConfigs {
+        if (project.hasProperty('RELEASE_STORE_FILE')) {
+            releaseLocal {
+                storeFile = file(project.findProperty('RELEASE_STORE_FILE'))
+                storePassword = project.findProperty('RELEASE_STORE_PASSWORD')
+                keyAlias = project.findProperty('RELEASE_KEY_ALIAS')
+                keyPassword = project.findProperty('RELEASE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (project.hasProperty('RELEASE_STORE_FILE')) {
+                signingConfig = signingConfigs.releaseLocal
+            }
+        }
+    }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources.excludes += 'classes.dex'
+    }
+    buildFeatures { viewBinding = true; buildConfig = true }
+    testOptions { unitTests.includeAndroidResources = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation project(':sdks')
+    compileOnly files('libs/sdk-stubs.jar')
+    implementation 'androidx.multidex:multidex:2.0.1'
+    implementation 'com.google.android.material:material:1.10.0'
+    implementation 'androidx.navigation:navigation-fragment:2.6.0'
+    implementation 'androidx.navigation:navigation-ui:2.6.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.1'
+    implementation 'androidx.room:room-runtime:2.6.1'
+    annotationProcessor 'androidx.room:room-compiler:2.6.1'
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'androidx.datastore:datastore-preferences-rxjava3:1.1.1'
+    implementation 'androidx.datastore:datastore-rxjava3:1.1.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    implementation 'com.amap.api:3dmap:10.0.600'
+}

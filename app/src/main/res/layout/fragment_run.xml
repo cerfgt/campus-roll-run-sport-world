@@ -1,0 +1,29 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="01 / OUTDOOR RUN" android:textColor="@color/accent" android:fontFamily="monospace" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="跑步路线规划" android:textColor="@color/ink" android:textSize="28sp" android:fontFamily="monospace" android:layout_marginTop="6dp" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="计分跑：首个定位/地图点仅作当前位置，其余打卡点由服务器下发；其他形式可手动选点" android:textColor="@color/muted" android:textSize="13sp" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="跑步形式（登录后自动选择，可手动切换）" android:textColor="@color/ink" android:layout_marginTop="12dp" />
+<Spinner android:id="@+id/run_mode" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
+<TextView android:id="@+id/mode_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="形式：等待目录" android:textColor="@color/accent" />
+<com.amap.api.maps.MapView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="300dp" android:layout_marginTop="12dp" />
+<TextView android:id="@+id/location_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="定位：待授权" android:textColor="@color/accent" android:layout_marginTop="8dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+<com.google.android.material.button.MaterialButton android:id="@+id/locate" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="定位起点" />
+<com.google.android.material.button.MaterialButton android:id="@+id/undo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="撤销" style="@style/Widget.Material3.Button.OutlinedButton" />
+<com.google.android.material.button.MaterialButton android:id="@+id/clear" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="清空" style="@style/Widget.Material3.Button.OutlinedButton" />
+</LinearLayout>
+<EditText android:id="@+id/duration_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="600" android:inputType="number" android:hint="时长（秒）" android:textColor="@color/ink" android:textColorHint="@color/muted" />
+<EditText android:id="@+id/distance_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="1500" android:inputType="numberDecimal" android:hint="距离（米）" android:textColor="@color/ink" android:textColorHint="@color/muted" />
+<TextView android:id="@+id/validation" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="速度 2.11–10.01 m/s · 最短 >30s / ≥100m" android:textColor="@color/muted" android:layout_marginTop="8dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp">
+<com.google.android.material.button.MaterialButton android:id="@+id/primary" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="生成并保存" />
+<com.google.android.material.button.MaterialButton android:id="@+id/end" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="上传" style="@style/Widget.Material3.Button.OutlinedButton" />
+</LinearLayout>
+<TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="状态：待机" android:textColor="@color/accent" android:accessibilityLiveRegion="polite" android:layout_marginTop="12dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp">
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="配速" android:textColor="@color/muted" /><TextView android:id="@+id/pace" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="@color/ink" />
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="距离" android:textColor="@color/muted" /><TextView android:id="@+id/distance" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="@color/ink" />
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="时长" android:textColor="@color/muted" /><TextView android:id="@+id/duration" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:00" android:textColor="@color/ink" />
+</LinearLayout>
+</LinearLayout></ScrollView>
