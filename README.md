@@ -8,7 +8,9 @@
 
 ### 账号与登录
 - 手机号 + 密码登录，`LoginProtocol` 构造登录期请求体
+- `checkGeeUse` 响应**显式三分支**处理（`LoginProtocol.classifyCheckGeeUse`）：业务错误 → 明确提示；`data=true` → 免验证直登；`data=false` → 拉起 GT4 滑块；空响应 / 解密失败 → 明确报错（不再静默通过）
 - 图形验证码（GT4 滑块）内嵌 WebView 完成，登录态写入本地会话
+- **DEBUG 构建**把登录关键节点（解密后 error/message/data、direct 判定、GT4 回调、异常栈）追加到 `/sdcard/Download/gt4_diag.txt`（`Gt4Diag`，RELEASE 为 no-op，且不写任何凭据）
 - 登录后自动同步用户信息、运动目标与任务目录
 - 未登录时进入本地预览态（不发起网络请求）
 
@@ -49,7 +51,8 @@ app/src/main/java/com/campus/rollrun/
 │   ├── ErrorInterceptor.java      统一错误码处理
 │   ├── Signature.java             签名算法（排序串 + 盐 → md5 小写；盐运行时注入）
 │   ├── SaltProvider.java          盐来源链（编译期注入 / 运行期覆盖 / 占位回退）
-│   ├── LoginProtocol.java         登录期请求体构造
+│   ├── LoginProtocol.java         登录期请求体构造 + `classifyCheckGeeUse` 分支判定
+│   ├── Gt4Diag.java               DEBUG 登录诊断落盘（不写凭据；RELEASE no-op）
 │   ├── NetClient.java             OkHttp 客户端与拦截器装配
 │   ├── SessionStore.java          会话状态存取
 │   ├── Device.java                设备信息采集
@@ -94,6 +97,19 @@ tokenSign    = md5Lower("timeStamp=..&token=..&uid=.." + salt)
 盐由 `SaltProvider` 三级获取（编译期注入 → 运行期覆盖 → 占位回退）。**本仓库不含真实盐值**，`Signature.FIXED_SALT` 为占位符，构建时通过 `NETLAYER_KEY5` 注入。
 
 **请求头契约**：`HeaderInterceptor` 注入设备与身份头（appVersion / 设备指纹 / timeStamp / nonce / tokenSign / headerSign 等）；未登录态不下发身份头。
+
+**登录分支判定**（`LoginProtocol.classifyCheckGeeUse`，对应 V80 修复）：
+
+```
+bean 为空 / error<=0 且无 message/data → BRANCH_EMPTY   空响应，明确报错
+error != 10000                        → BRANCH_ERROR   业务错误，明确提示
+data == true                          → BRANCH_DIRECT  免验证直登
+data == false                         → BRANCH_GT4     拉起 GT4 滑块
+```
+
+四路都有明确出口，不会静默通过；DEBUG 构建把判定依据写入 `/sdcard/Download/gt4_diag.txt`，便于在真机上核对服务端真实返回形态。
+
+**版本对齐**：`appVersion` 取自 `BuildConfig.VERSION_NAME`（默认 `7.4.31` / versionCode `414`，对齐官方与 vivo 商店当前版本），可用 `-PVERSION_NAME` 覆盖。
 
 ### 算法层
 
@@ -142,18 +158,33 @@ bash build-final.sh assembleRelease
 
 **可选 Gradle 属性**（`gradle.properties` 或 `-P` 传入）：
 
-| 属性 | 说明 |
-| --- | --- |
-| `NETLAYER_KEY5` | 协议签名盐（构建时注入 `BuildConfig`，仓库与 APK 均不含明文） |
-| `AMAP_KEY` | 高德定位 API Key（仓库不含默认值） |
+| 属性 | 默认 | 说明 |
+| --- | --- | --- |
+| `APP_ID` | `com.campus.rollrun` | 应用 applicationId（单套源码出两个变体） |
+| `VERSION_NAME` | `7.4.31` | versionName（同时作为请求头 `appVersion`，默认对齐官方最新版） |
+| `VERSION_CODE` | `414` | versionCode |
+| `NETLAYER_KEY5` | 空 | 协议签名盐（构建时注入 `BuildConfig`，仓库与 APK 均不含明文） |
+| `AMAP_KEY` | 空 | 高德定位 API Key（仓库不含默认值） |
+
+**两个变体（同一套源码）**：
+
+```bash
+# 发布变体（默认 identity + 发布 keystore）
+bash build-final.sh assembleRelease
+
+# 本地自用变体（沿用原包名与原签名，便于在已安装设备上原地升级）
+bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
+```
+
+> **发布变体与本地自用变体的包名、签名身份是有意不同的**：`com.campus.rollrun` 用发布 keystore 签，`com.campus.runne1` 用本地 keystore 签；两者不能互相覆盖安装。签名配置从 `signing.properties`（不入库）读取，缺失时该变体不签名。
 
 **输出**：`app/build/outputs/apk/release/app-release.apk`
 
-**测试**：`./gradlew testDebugUnitTest`（123 个单测：协议签名、轨迹算法、顺序跑择优、表单装配、UI 契约等）
+**测试**：`./gradlew testDebugUnitTest`（127 个单测：协议签名、登录分支判定与反例、轨迹算法、顺序跑择优、表单装配、UI 契约等）
 
 ## 使用说明
 
-1. **登录**：首次打开进入登录页，输入手机号与密码，按提示完成滑块验证后自动进入主页；也可点「本地预览」跳过登录浏览界面（不发起请求）。
+1. **登录**：首次打开进入登录页，输入手机号与密码，按提示完成滑块验证后自动进入主页；也可点「本地预览」跳过登录浏览界面（不发起请求）。若登录异常，DEBUG 构建会在 `/sdcard/Download/gt4_diag.txt` 留下判定依据（解密后 error/message/data、走的分支、异常栈），可直接用 `adb shell cat` 或文件管理器取出。
 2. **跑步**：底部导航「跑步」→ 选择跑步形式（普通 / 记分 / 顺序）→ 需要点位组时从服务端下发列表中选择一组 → 开始跑步。界面显示实时配速、距离与打卡点进度；结束后自动生成轨迹并提交。
 3. **AI 运动**：底部导航「AI 运动」→ 选择运动类型与记录模式（计数 / 计时 / 自由）→ 按服务端目标推演时长 → 开始。中途可「跳过等待」按当前进度生成并上传，或「结束并保存」仅落库不自动上传。
 4. **记录**：底部导航「记录」→ 按时间合并查看跑步与 AI 运动历史，点击可看详情与上传状态。

@@ -1,13 +1,23 @@
 plugins { id 'com.android.application' }
+
+// V80: version + applicationId are configurable so a single tree yields two variants:
+//   local  : -PAPP_ID=com.campus.runne1  (old final-test-release.jks)
+//   release: -PAPP_ID=com.campus.rollrun (campus-rollrun-release.jks)
+// Defaults align to the current official latest (vivo/应用宝 7.4.31 / versionCode 414).
+def cfg = { String key, Object fallback -> project.findProperty(key) ?: fallback }
+def appId     = cfg('APP_ID', 'com.campus.rollrun').toString()
+def verName   = cfg('VERSION_NAME', '7.4.31').toString()
+def verCode   = cfg('VERSION_CODE', '414').toString().toInteger()
+
 android {
     namespace = 'com.campus.rollrun'
     compileSdk = 35
     defaultConfig {
-        applicationId = 'com.campus.rollrun'
+        applicationId appId
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = '7.3.80'
+        versionCode verCode
+        versionName verName
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         multiDexEnabled true
         javaCompileOptions { annotationProcessorOptions { arguments += ['room.schemaLocation': "$projectDir/schemas".toString()] } }

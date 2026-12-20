@@ -56,13 +56,35 @@ public final class LoginRepository {
                 String uuid = SessionStore.newNonce();
                 Map<String, Object> check = new Gson().fromJson(
                         LoginProtocol.checkGeeUseBody(username, uuid).toString(), Map.class);
-                boolean direct = requireSuccess(net.common().checkGeeUse(check).execute());
-                if (direct) {
+                Response<BasicBean<Boolean>> resp = net.common().checkGeeUse(check).execute();
+                BasicBean<Boolean> bean = resp.body();
+
+                // V80 显式三分支（原 requireSuccess 会在 error!=10000 时抛异常，
+                // 导致「业务错误」与「解密失败/空响应」不可区分）：
+                //   error != 10000 → 明确业务错误；data==true → 直登；data==false → 弹 GT4；
+                //   空响应/解密失败 → 明确报错。
+                int branch = LoginProtocol.classifyCheckGeeUse(bean);
+                Gt4Diag.append("checkGeeUse",
+                        "http=" + resp.code() + " branch=" + branch
+                                + " decoded=" + (bean == null ? "<null/undecryptable>"
+                                : bean.describe() + " data=" + bean.data));
+                if (branch == LoginProtocol.BRANCH_EMPTY) {
+                    callback.onError("checkGeeUse 空响应/解密失败 (HTTP " + resp.code() + ")", null);
+                    return;
+                }
+                if (branch == LoginProtocol.BRANCH_ERROR) {
+                    callback.onError("登录校验失败: " + bean.describe(), null);
+                    return;
+                }
+                if (branch == LoginProtocol.BRANCH_DIRECT) {
+                    Gt4Diag.append("checkGeeUse", "direct=true -> 直登");
                     finishLogin(username, password, loginType, uuid, callback);
                 } else {
+                    Gt4Diag.append("checkGeeUse", "direct=false -> 弹 GT4");
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> launcher.launch(
                             new CaptchaCallback() {
                                 @Override public void onVerified(String sdkResult) {
+                                    Gt4Diag.append("gt4", "onVerified callback");
                                     session.io().execute(() -> {
                                         try {
                                             JsonObject body = LoginProtocol.geeValidateBody(
@@ -72,18 +94,22 @@ public final class LoginRepository {
                                             // V11-P4 D3: 服务器成功时 geevalidate 回 data=""（空串非 null），
                                             // 原 isEmpty() 判空会把成功当失败。此处只要求 error==10000（requireSuccess 已强制）。
                                             requireSuccess(net.common().geeValidate(verify).execute());
+                                            Gt4Diag.append("geevalidate", "error==10000 -> finishLogin");
                                             finishLogin(username, password, loginType, uuid, callback);
                                         } catch (Exception e) {
+                                            Gt4Diag.exception("geevalidate", e);
                                             callback.onError(e.getMessage(), e);
                                         }
                                     });
                                 }
                                 @Override public void onFailure(String message) {
+                                    Gt4Diag.append("gt4", "onFailure: " + message);
                                     callback.onError("极验验证失败: " + message, null);
                                 }
                             }));
                 }
             } catch (Exception e) {
+                Gt4Diag.exception("checkGeeUse", e);
                 callback.onError(e.getMessage(), e);
             }
         });
