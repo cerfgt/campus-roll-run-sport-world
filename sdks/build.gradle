@@ -1,0 +1,12 @@
+plugins { id 'com.android.library' }
+android {
+    namespace = 'com.campus.sdks'
+    compileSdk = 35
+    defaultConfig { minSdk = 26 }
+    buildTypes { release { minifyEnabled = false } }
+    packaging { resources.excludes += 'classes.dex' }
+}
+dependencies {
+    api files('libs/netsec-classes.jar')
+    api files('libs/gt4-classes.jar')
+}

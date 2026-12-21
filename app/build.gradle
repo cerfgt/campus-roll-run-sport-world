@@ -36,6 +36,14 @@ android {
         }
     }
     buildTypes {
+        // Local debugging: when a local keystore is configured, sign the debug
+        // build with the SAME key so it can update over the installed local
+        // variant (package + signer must match for in-place upgrade).
+        debug {
+            if (project.hasProperty('RELEASE_STORE_FILE')) {
+                signingConfig = signingConfigs.releaseLocal
+            }
+        }
         release {
             minifyEnabled = true
             shrinkResources = true

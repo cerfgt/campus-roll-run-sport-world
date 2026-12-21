@@ -34,6 +34,7 @@ public final class LoginRepository {
 
     public LoginRepository(Context context) {
         this.context = context.getApplicationContext();
+        Gt4Diag.init(this.context);
         this.net = NetClient.get(context);
         this.session = SessionStore.get(context);
         this.net.setLoginRepo(this);

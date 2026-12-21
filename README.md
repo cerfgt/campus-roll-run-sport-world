@@ -10,7 +10,7 @@
 - 手机号 + 密码登录，`LoginProtocol` 构造登录期请求体
 - `checkGeeUse` 响应**显式三分支**处理（`LoginProtocol.classifyCheckGeeUse`）：业务错误 → 明确提示；`data=true` → 免验证直登；`data=false` → 拉起 GT4 滑块；空响应 / 解密失败 → 明确报错（不再静默通过）
 - 图形验证码（GT4 滑块）内嵌 WebView 完成，登录态写入本地会话
-- **DEBUG 构建**把登录关键节点（解密后 error/message/data、direct 判定、GT4 回调、异常栈）追加到 `/sdcard/Download/gt4_diag.txt`（`Gt4Diag`，RELEASE 为 no-op，且不写任何凭据）
+- **DEBUG 构建**把登录关键节点（解密后 error/message/data、direct 判定、GT4 回调、异常栈）追加到 `/sdcard/Android/data/<applicationId>/files/gt4_diag.txt`（`Gt4Diag`，写入 app 专属外部目录无需存储权限；RELEASE 下 R8 剥离全部方法为 no-op，且不写任何凭据）
 - 登录后自动同步用户信息、运动目标与任务目录
 - 未登录时进入本地预览态（不发起网络请求）
 
@@ -107,7 +107,7 @@ data == true                          → BRANCH_DIRECT  免验证直登
 data == false                         → BRANCH_GT4     拉起 GT4 滑块
 ```
 
-四路都有明确出口，不会静默通过；DEBUG 构建把判定依据写入 `/sdcard/Download/gt4_diag.txt`，便于在真机上核对服务端真实返回形态。
+四路都有明确出口，不会静默通过；DEBUG 构建把判定依据写入 `/sdcard/Android/data/<applicationId>/files/gt4_diag.txt`，便于在真机上核对服务端真实返回形态。
 
 **版本对齐**：`appVersion` 取自 `BuildConfig.VERSION_NAME`（默认 `7.4.31` / versionCode `414`，对齐官方与 vivo 商店当前版本），可用 `-PVERSION_NAME` 覆盖。
 
@@ -184,7 +184,7 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 
 ## 使用说明
 
-1. **登录**：首次打开进入登录页，输入手机号与密码，按提示完成滑块验证后自动进入主页；也可点「本地预览」跳过登录浏览界面（不发起请求）。若登录异常，DEBUG 构建会在 `/sdcard/Download/gt4_diag.txt` 留下判定依据（解密后 error/message/data、走的分支、异常栈），可直接用 `adb shell cat` 或文件管理器取出。
+1. **登录**：首次打开进入登录页，输入手机号与密码，按提示完成滑块验证后自动进入主页；也可点「本地预览」跳过登录浏览界面（不发起请求）。若登录异常，DEBUG 构建会在 `/sdcard/Android/data/<applicationId>/files/gt4_diag.txt` 留下判定依据（解密后 error/message/data、走的分支、异常栈），可直接用 `adb shell cat` 或文件管理器取出。
 2. **跑步**：底部导航「跑步」→ 选择跑步形式（普通 / 记分 / 顺序）→ 需要点位组时从服务端下发列表中选择一组 → 开始跑步。界面显示实时配速、距离与打卡点进度；结束后自动生成轨迹并提交。
 3. **AI 运动**：底部导航「AI 运动」→ 选择运动类型与记录模式（计数 / 计时 / 自由）→ 按服务端目标推演时长 → 开始。中途可「跳过等待」按当前进度生成并上传，或「结束并保存」仅落库不自动上传。
 4. **记录**：底部导航「记录」→ 按时间合并查看跑步与 AI 运动历史，点击可看详情与上传状态。

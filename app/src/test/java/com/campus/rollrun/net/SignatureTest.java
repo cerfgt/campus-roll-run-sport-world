@@ -38,7 +38,7 @@ public final class SignatureTest {
     @Test public void signatureAppendsSaltWithoutSeparator() {
         Map<String, Object> m = new TreeMap<>();
         m.put("k", "v");
-        assertEquals(Signature.md5Lower("k=v&" + Signature.FIXED_SALT),
+        assertEquals(Signature.md5Lower("k=v" + Signature.FIXED_SALT),
                 Signature.signature(m, Signature.FIXED_SALT));
         assertEquals("k=v", Signature.originalSign(m));
     }
