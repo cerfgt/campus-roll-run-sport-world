@@ -27,6 +27,17 @@ public interface CampusApi {
     Call<BasicBean<UserInfo>> login(@Header("Authorization") String basicAuth,
                                     @Body Map<String, Object> body);
 
+    // ---------- 退出登录（V91：释放服务端账号会话，免 1 小时 10121 冷却） ----------
+    /**
+     * V91：原包 CommonServer.java:428 直译 —— {@code @POST("api/v6/user/logout")}。
+     * 原厂方法 {@code getLogout(...)} **无 @Body**（与登录不同）：鉴权/签名/信封全部由
+     * 拦截器链（Error→Header→Crypto）带出，因此这里也不可加 body。
+     * 不用 {@code api/v61300/user/userLogout}（带 body，注销账号）与
+     * {@code api/v20/signin/index/signout}（签到签退）。
+     */
+    @POST("api/v6/user/logout")
+    Call<BasicBean<String>> logout();
+
     @POST("api/v75/users/check/code")
     Call<BasicBean<String>> sendCode(@Body Map<String, Object> body);
 

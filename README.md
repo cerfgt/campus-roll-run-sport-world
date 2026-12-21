@@ -10,6 +10,7 @@
 - 手机号 + 密码登录，`LoginProtocol` 构造登录期请求体
 - `checkGeeUse` 响应**显式三分支**处理（`LoginProtocol.classifyCheckGeeUse`）：业务错误 → 明确提示；`data=true` → 免验证直登；`data=false` → 拉起 GT4 滑块；空响应 / 解密失败 → 明确报错（不再静默通过）
 - 图形验证码（GT4 滑块）内嵌 WebView 完成，登录态写入本地会话
+- **退出登录（服务端会话释放）**：`ProfileFragment` 的退出按钮走 `LoginRepository.logout(...)`——先调 `POST api/v6/user/logout` 释放服务端账号会话，再清本地会话；服务端失败（网络异常 / `error != 10000`）也照常本地清理并提示原因，不会「退不出去」，也不打印任何凭据。只清本地是不行的：服务端仍认为该账号在线，换机 / 重新登录会被账号保护（`error=10121`）锁 1 小时
 - **DEBUG 构建**把登录关键节点（解密后 error/message/data、direct 判定、GT4 回调、异常栈）追加到 `/sdcard/Android/data/<applicationId>/files/gt4_diag.txt`（`Gt4Diag`，写入 app 专属外部目录无需存储权限；RELEASE 下 R8 剥离全部方法为 no-op，且不写任何凭据）
 - 登录后自动同步用户信息、运动目标与任务目录
 - 未登录时进入本地预览态（不发起网络请求）
@@ -78,6 +79,11 @@ app/src/main/
 ├── assets/     本地前端资源（AI 运动视频 / 离线地图数据）
 ├── jniLibs/    arm64-v8a 原生安全库与定位库
 └── res/        布局 / 图标 / 字符串
+
+app/src/test/java/com/campus/rollrun/
+└── net/
+    ├── LogoutContractTest.java    退出登录契约（@POST api/v6/user/logout 无 body / MockWebServer 实测 / 失败仍清本地）
+    └── ...                        协议签名、登录分支、轨迹算法与 UI 契约单测
 ```
 
 ## 技术要点
@@ -166,6 +172,25 @@ bash build-final.sh assembleRelease
 | `NETLAYER_KEY5` | 空 | 协议签名盐（构建时注入 `BuildConfig`，仓库与 APK 均不含明文） |
 | `AMAP_KEY` | 空 | 高德定位 API Key（仓库不含默认值） |
 
+**NETLAYER_KEY5（协议签名盐）构建注入**：
+
+仓库不含真实盐值，盐只在构建期经环境注入，脚本会把它作为 `-PNETLAYER_KEY5` 传给 Gradle 并编译进 `BuildConfig.NETLAYER_KEY5`：
+
+```bash
+# 方式 A：环境变量 + 构建脚本（注入后脚本会断言产物 APK 的 classes*.dex 确实含该盐）
+NETLAYER_KEY5='<你的盐>' bash build-final.sh assembleRelease
+
+# 方式 B：直接给 gradlew 传属性
+./gradlew -PNETLAYER_KEY5='<你的盐>' assembleRelease
+
+# 方式 C：盐单独放一个仅一行盐值的文件
+NETLAYER_KEY5_FILE=/path/to/key5 bash build-final.sh assembleRelease
+```
+
+不注入时 `BuildConfig.NETLAYER_KEY5` 为空，`SaltProvider` 会回退到占位 `FIXED_SALT`：登录 / 滑块验证照常通过，但所有鉴权请求的 `tokenSign` 用错盐，服务端一律拒绝（HTTP 502）。因此 `build-final.sh` / `build-debug.sh` 在注入盐后会检查产物 APK 的 `classes*.dex` 是否真的含该盐，缺失即失败（exit 5）。
+
+**运行期垫片 dex（可选 `SHIM_DIR`）**：`SHIM_DIR=/path/to/shim bash build-final.sh assembleRelease` 会在 Gradle 出包之后，把 `classes2_kotlin.dex` / `classes3_uosplit.dex` / `classes4_awindow.dex` 以**动态编号**（取 APK 现有 `classes*.dex` 的最大编号 +1，连续三个）追加进去，再 zipalign + 同 key 重签。编号必须连续：ART 按 `classes.dex` → `classes2.dex` → … 枚举、遇到第一个缺号即停，写死 `classes10/11/12` 会让只有 1 个 `classes.dex` 的 release 包丢掉整个垫片（`NoClassDefFoundError: Lkotlin/jvm/internal/o00Ooo;`）。未设 `SHIM_DIR` 时跳过该步。
+
 **两个变体（同一套源码）**：
 
 ```bash
@@ -180,7 +205,7 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 
 **输出**：`app/build/outputs/apk/release/app-release.apk`
 
-**测试**：`./gradlew testDebugUnitTest`（127 个单测：协议签名、登录分支判定与反例、轨迹算法、顺序跑择优、表单装配、UI 契约等）
+**测试**：`./gradlew testDebugUnitTest`（136 个单测：协议签名、退出登录契约、登录分支判定与反例、轨迹算法、顺序跑择优、表单装配、UI 契约等）
 
 ## 使用说明
 
@@ -188,7 +213,7 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 2. **跑步**：底部导航「跑步」→ 选择跑步形式（普通 / 记分 / 顺序）→ 需要点位组时从服务端下发列表中选择一组 → 开始跑步。界面显示实时配速、距离与打卡点进度；结束后自动生成轨迹并提交。
 3. **AI 运动**：底部导航「AI 运动」→ 选择运动类型与记录模式（计数 / 计时 / 自由）→ 按服务端目标推演时长 → 开始。中途可「跳过等待」按当前进度生成并上传，或「结束并保存」仅落库不自动上传。
 4. **记录**：底部导航「记录」→ 按时间合并查看跑步与 AI 运动历史，点击可看详情与上传状态。
-5. **我的**：查看账号信息与本地预览态。
+5. **我的**：查看账号信息与本地预览态；「退出登录」先调 `POST api/v6/user/logout` 释放服务端账号会话再清本地会话（服务端未确认时也会本地退出并提示原因），退出后可直接重新登录。
 6. **本机数据**：所有记录保存在应用私有目录的 Room 数据库中，不随仓库分发；卸载后清除。
 
 ## 免责声明

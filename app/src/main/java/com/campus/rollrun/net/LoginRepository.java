@@ -187,6 +187,92 @@ public final class LoginRepository {
         throw new ApiException(401, 401, "需要重新打开登录页完成安全验证");
     }
 
+    // ---------- V91：退出登录（先释放服务端账号会话，再清本地） ----------
+
+    /**
+     * 退出结果。{@code serverReleased}=服务端确认会话已释放（error==10000）；
+     * {@code attempted}=是否真的发起了服务端请求（无本地会话时跳过）；
+     * {@code reason}=失败/跳过原因（服务端成功时为 null）。不含任何凭据/token。
+     */
+    public static final class LogoutResult {
+        public final boolean attempted;
+        public final boolean serverReleased;
+        public final String reason;
+
+        LogoutResult(boolean attempted, boolean serverReleased, String reason) {
+            this.attempted = attempted;
+            this.serverReleased = serverReleased;
+            this.reason = reason;
+        }
+
+        @Override public String toString() {
+            return "LogoutResult{attempted=" + attempted + ", serverReleased=" + serverReleased
+                    + ", reason=" + reason + "}";
+        }
+    }
+
+    public interface LogoutCallback {
+        void onLogout(LogoutResult result);
+    }
+
+    /** 服务端 logout 传输口：单测注入假实现；返回 true 表示服务端确认成功。 */
+    interface LogoutTransport {
+        boolean call() throws Exception;
+    }
+
+    /**
+     * 异步退出：后台线程跑服务端 logout（失败也继续本地清理），完成后回主线程回调。
+     * 不阻塞 UI；不打印 token/凭据。
+     */
+    public void logout(LogoutCallback callback) {
+        final boolean hasSession = session.loggedIn();
+        session.io().execute(() -> {
+            LogoutResult result = runLogout(hasSession ? this::logoutOnServer : null, session);
+            if (callback != null) {
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .post(() -> callback.onLogout(result));
+            }
+        });
+    }
+
+    /** 同步退出（供脚本/后台任务复用）。 */
+    public LogoutResult logoutBlocking() {
+        boolean hasSession = session.loggedIn();
+        return runLogout(hasSession ? this::logoutOnServer : null, session);
+    }
+
+    /**
+     * 退出核心（单测可直调）：**先调服务端 logout，无论成败都本地清会话**。
+     * 服务端失败只记录原因，绝不阻断本地清理——否则服务端异常时用户会「退不出去」。
+     */
+    static LogoutResult runLogout(LogoutTransport transport, SessionStore session) {
+        boolean attempted = transport != null;
+        boolean released = false;
+        String reason = attempted ? null : "无本地会话，跳过服务端 logout";
+        if (attempted) {
+            try {
+                released = transport.call();
+                if (!released) reason = "服务端 logout 未确认成功";
+            } catch (Throwable t) {
+                reason = t.getClass().getSimpleName() + ": " + t.getMessage();
+                Gt4Diag.exception("logout", t);
+            }
+        }
+        session.logout();
+        Gt4Diag.append("logout", "server_released=" + released + " local_cleared=1 reason=" + reason);
+        return new LogoutResult(attempted, released, reason);
+    }
+
+    /** 真实服务端调用：POST api/v6/user/logout（无 body，鉴权/签名走拦截器链）。 */
+    private boolean logoutOnServer() throws IOException, ApiException {
+        Response<BasicBean<String>> resp = net.common().logout().execute();
+        Gt4Diag.append("logout", "http=" + resp.code());
+        BasicBean<String> bean = resp.body();
+        if (bean == null) throw new ApiException(resp.code(), -1, "HTTP " + resp.code() + " 空响应");
+        Gt4Diag.append("logout", bean.describe());
+        return bean.isSuccess();
+    }
+
     private UserInfo recoverDevice(int error, String username, String password, int loginType, String uuid)
             throws IOException {
         Map<String, Object> body = loginBody(loginType, uuid);
