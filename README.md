@@ -44,7 +44,7 @@
 ```
 app/src/main/java/com/campus/rollrun/
 ├── LoginActivity.java / MainActivity.java / RunnerApp.java   入口
-├── net/        网络协议层（30 个文件）
+├── net/        网络协议层（31 个文件）
 │   ├── CampusApi.java             全部接口声明（路径 / 方法 / 请求体形态）
 │   ├── CryptoInterceptor.java     信封层拦截器（请求加密 / 响应解密）
 │   ├── NetSecEnvelope.java        原生信封封装（加密 / 解密 / 初始化探针）
