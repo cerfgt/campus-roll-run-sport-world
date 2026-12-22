@@ -207,7 +207,7 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 
 **输出**：`app/build/outputs/apk/release/app-release.apk`
 
-**测试**：`./gradlew testDebugUnitTest`（141 个单测：协议签名、退出登录契约、登录分支判定与反例、速度/配速语义（speedTop/speedBottom=配速 min/km 上下界）、轨迹算法、顺序跑择优、表单装配、UI 契约等）
+**测试**：`./gradlew testDebugUnitTest`（146 个单测：协议签名、退出登录契约、登录分支判定与反例、速度/配速语义（speedTop/speedBottom=配速 min/km 上下界）、轨迹算法、顺序跑择优、表单装配、UI 契约等）
 
 ## 使用说明
 
@@ -221,3 +221,16 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 ## 免责声明
 
 本项目为协议与算法的学习、研究和技术交流用途。仓库源码已脱敏（不含真实盐值、第三方 API Key 与签名证书）：要跑通签名，请通过 `NETLAYER_KEY5` 属性或 `SaltProvider.setRuntimeKey5()` 注入你自己的盐值；要编译安装包，请使用自己的签名证书。使用者请遵守所在学校与平台的相关规定，切勿用于违反服务条款或法律法规的用途。
+
+### GT4 验证码在 Android 13+ 的兼容修复（V105）
+
+原厂 GeeTest SDK 在 `SDK_INT >= 33` 分支会调用原厂被 R8 改名的 `androidx.appcompat.app.OooOOO0`
+（用于把验证码弹窗接入系统返回键）。本项目补了明文等价实现 `app/src/main/java/androidx/appcompat/app/OooOOO0.java`
+并在 `proguard-rules.pro` 中 `-keep`，否则 Android 13 及以上机型登录时 GT4 弹窗会因
+`NoClassDefFoundError` 直接消失（Android 12 及以下因提前 return 不受影响）。
+
+### 服务器点位解析（release 变体）
+
+`RunPointRepository` / `RunModeCatalog` 使用 `TypeToken.getParameterized(...)` 而非匿名
+`new TypeToken<...>(){}`：R8 会抹掉匿名子类的泛型签名，release 包会抛
+`TypeToken must be created with a type argument`。

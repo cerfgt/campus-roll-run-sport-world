@@ -22,6 +22,7 @@ android {
         multiDexEnabled true
         javaCompileOptions { annotationProcessorOptions { arguments += ['room.schemaLocation': "$projectDir/schemas".toString()] } }
         buildConfigField 'String', 'NETLAYER_KEY5', "\"${project.findProperty('NETLAYER_KEY5') ?: ''}\""
+        buildConfigField 'boolean', 'DEBUG_DIAG', "${project.findProperty('DEBUG_DIAG') ?: 'false'}"
         manifestPlaceholders = [AMAP_KEY: project.findProperty('AMAP_KEY') ?: '']
     }
     ndkVersion = '27.2.12479018'

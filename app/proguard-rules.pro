@@ -52,3 +52,7 @@
 -dontobfuscate
 -dontwarn **
 
+# V105: GeeTest SDK（原厂混淆 jar）在 API33+ 引用原厂改名的 androidx 辅助类，
+# 本工程用明文实现补齐；必须保留类名/方法名，否则引用解析不到。
+-keep class androidx.appcompat.app.OooOOO0 { *; }
+-dontwarn androidx.appcompat.app.OooOOO0

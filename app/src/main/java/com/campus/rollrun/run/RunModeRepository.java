@@ -59,6 +59,7 @@ public final class RunModeRepository {
             return RunModeConfig.fromServer(mode, data);
         } catch (Exception e) {
             RunMode fallback = runMode == 1 ? RunMode.CREDIT_RANDOM : RunMode.of(runMode, 0);
+            com.campus.rollrun.net.Gt4Diag.exception("runMode.loadPolicy", e);
             warnings.add(fallback.displayName() + "规则拉取失败，使用 APK 默认值");
             return RunModeConfig.fallback(fallback);
         }

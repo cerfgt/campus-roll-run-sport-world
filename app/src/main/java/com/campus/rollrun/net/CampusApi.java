@@ -160,8 +160,17 @@ public interface CampusApi {
     @POST("api/v70300/user/info")
     Call<BasicBean<Object>> userInfo();
 
-    @POST("api/v1/runnings/getUserScore")
-    Call<BasicBean<Object>> userScore();
+    /**
+     * V97：原包 CommonServer.java:718 / smali dex7/…/net/CommonServer.smali:4890/:4920 直译 ——
+     * {@code @GET("api/v1/runnings/getUserScore")} + {@code @Query("sid")}。
+     *
+     * <p>原厂调用点 {@code NoticeDetailActivity.refreshData(String sid)} →
+     * {@code CommonApiManager.o0OoO0o(String sid, …)} → 本方法（sid 为学期 id 的字符串形式，
+     * 取自 {@code NoticeDetailBean.getSid()}）。此前误标 {@code @POST} 无参 → 服务端
+     * 「Request method 'POST' not supported」(-10000)。
+     */
+    @GET("api/v1/runnings/getUserScore")
+    Call<BasicBean<Object>> userScore(@Query("sid") String sid);
 
     // ---------- 埋点（§5.10，datapoint 域，白名单） ----------
     @POST("api/v70240/run/pv")

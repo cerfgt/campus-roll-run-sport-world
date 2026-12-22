@@ -64,7 +64,7 @@ public final class RunModeCatalog {
 
     public static RunModeCatalog fromJson(String json) {
         try {
-            Map<String, Object> root = GSON.fromJson(json, new TypeToken<Map<String, Object>>() {}.getType());
+            Map<String, Object> root = GSON.fromJson(json, com.google.gson.reflect.TypeToken.getParameterized(Map.class, String.class, Object.class).getType());
             List<Map<String, Object>> entries = (List<Map<String, Object>>) root.get("available");
             List<RunModeConfig> configs = new ArrayList<>();
             for (Map<String, Object> entry : entries) {

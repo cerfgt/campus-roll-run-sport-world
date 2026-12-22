@@ -218,7 +218,7 @@ public final class RunPointRepository {
     static List<RunPoint> parsePoints(Map<String,Object> data) throws ApiException {
         Object raw = data.get("pointsResModels");
         if (!(raw instanceof List)) throw new ApiException(200, -1, "pointsResModels is missing");
-        List<RunPoint> parsed = GSON.fromJson(GSON.toJson(raw), new TypeToken<List<RunPoint>>(){}.getType());
+        List<RunPoint> parsed = GSON.fromJson(GSON.toJson(raw), com.google.gson.reflect.TypeToken.getParameterized(List.class, RunPoint.class).getType());
         if (parsed == null || parsed.isEmpty()) throw new ApiException(200, -1, "Server returned no run points");
         List<RunPoint> result = new ArrayList<>();
         int ordinal = 0;
