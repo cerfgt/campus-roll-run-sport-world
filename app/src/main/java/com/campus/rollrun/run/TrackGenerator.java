@@ -14,13 +14,18 @@ public final class TrackGenerator {
 
     public Track generate(List<GeoPoint> route, long durationMillis, double targetDistanceMeters,
                           long startedAtMillis, long serverTimeMillis) {
-        return generate(route, durationMillis, targetDistanceMeters, startedAtMillis, serverTimeMillis, 2.11, 10.01);
+        return generate(route, durationMillis, targetDistanceMeters, startedAtMillis, serverTimeMillis, (50.0 / 3.0) / 10.01, (50.0 / 3.0) / 2.11);
     }
 
     public Track generate(List<GeoPoint> route, long durationMillis, double targetDistanceMeters,
                           long startedAtMillis, long serverTimeMillis, double minSpeed, double maxSpeed) {
-        if (!(minSpeed >= 2.11 && maxSpeed <= 10.01 && minSpeed <= maxSpeed)) {
-            throw new IllegalArgumentException("Server speed bounds must be within 2.11..10.01m/s");
+        // minSpeed/maxSpeed are the m/s window already derived from the original 7.3.80 pace bounds
+        // (caller: minSpeed=(50/3)/speedBottom, maxSpeed=(50/3)/speedTop).  Guard only against
+        // physically impossible values (walking floor .. 45 km/h ceiling), NOT the historical
+        // 2.11..10.01 m/s assumption that misread min/km pace as m/s.
+        if (!(minSpeed > 0.3 && maxSpeed < 12.5 && minSpeed <= maxSpeed)
+                || !Double.isFinite(minSpeed) || !Double.isFinite(maxSpeed)) {
+            throw new IllegalArgumentException("Speed window must be physical m/s within 0.3..12.5");
         }
         if (route == null || route.size() < 2) throw new IllegalArgumentException("Start and end are required");
         if (durationMillis <= 30_000) throw new IllegalArgumentException("Duration must be >30s");
@@ -77,7 +82,9 @@ public final class TrackGenerator {
                 position = new GeoPoint(from.latitude + (route.get(0).latitude - from.latitude) * f,
                         from.longitude + (route.get(0).longitude - from.longitude) * f);
             }
-            int cadence = (int)Math.round(clamp(155 + 12 * (speed - 2.11) / 7.9 + (random.nextDouble() - .5) * 10, 140, 200));
+            double speedWidth = maxSpeed - minSpeed;
+            double cadenceBase = speedWidth > 1e-9 ? 150 + 40 * (speed - minSpeed) / speedWidth : 155;
+            int cadence = (int)Math.round(clamp(cadenceBase + (random.nextDouble() - .5) * 10, 140, 200));
             steps += Math.round(cadence / 12f);
             points.add(new TrackPoint(position.latitude, position.longitude, startedAtMillis + (i + 1) * SAMPLE_INTERVAL_MS,
                     (i + 1) * 5L, speed, distance, total, cadence, steps, 2.5f + random.nextFloat() * 4,

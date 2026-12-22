@@ -43,8 +43,25 @@ public final class RunModeConfig {
     public int dayGoal() { return ruleInt("dayGoal", 0); }
     public int sequenceStrength() { return ruleInt("sequenceStrength", 0); }
     public int minSteps() { return ruleInt("minSteps", 0); }
-    public double speedBottom() { return ruleDouble("speedBottom", 2.11); }
-    public double speedTop() { return ruleDouble("speedTop", 10.01); }
+    // 7.3.80 source of truth (smali): RunRuleModel.speedTop/speedBottom are PACE bounds in
+    // min/km, NOT m/s.  - speedTop    = fast bound (smaller min/km), APK default 2.11
+    //               (dex7/o00OooOo/o0O0O00 <clinit> OooOO0o=2.11, getter OooO()D)
+    //  - speedBottom = slow bound (larger min/km), APK default 10.01
+    //               (dex7/o00OooOo/o0O0O00 <clinit> OooOOO0=10.01, getter OooO0oo()D)
+    // Legal average pace window = [speedTop, speedBottom] min/km; RunHistoryPImpl compares the
+    // computed average pace (v8 = totalTime/totalDis*50/3) directly against getSpeedTop/getSpeedBottom
+    // with no unit conversion, which proves both are min/km.
+    public double speedBottom() { return ruleDouble("speedBottom", 10.01); }
+    public double speedTop() { return ruleDouble("speedTop", 2.11); }
+
+    /** pace(min/km) * speed(m/s) = 50/3; equivalently speed(m/s) = (50/3) / pace(min/km). */
+    public static final double PACE_SPEED = 50.0 / 3.0;
+
+    /** Fast-bound pace (min/km) -> maximum allowed speed (m/s). */
+    public double maxSpeedMps() { return PACE_SPEED / Math.min(speedTop(), speedBottom()); }
+
+    /** Slow-bound pace (min/km) -> minimum allowed speed (m/s). */
+    public double minSpeedMps() { return PACE_SPEED / Math.max(speedTop(), speedBottom()); }
     public int intervalStepModel() { return ruleInt("intervalStepModel", 0); }
     public int speedStandard() { return ruleInt("speedStandard", 0); }
     public int freedomElectronicFence() { return ruleInt("freedomElectronicFence", 0); }

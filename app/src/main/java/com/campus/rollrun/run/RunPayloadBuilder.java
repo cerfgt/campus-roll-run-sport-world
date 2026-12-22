@@ -50,9 +50,10 @@ public final class RunPayloadBuilder {
     public Map<String, Object> build(Track track, RunModeConfig config, List<GeoPoint> route,
                                      List<RunPoint> serverPoints, int uid, int unid,
                                      String recordUuid, String deviceUuid, long serverTimeMillis) {
-        new TrackValidator().validate(track, serverTimeMillis);
         if (uid <= 0) throw new IllegalArgumentException("Login required");
         if (config == null || route == null) throw new IllegalArgumentException("Run form and route required");
+        // Validate against the exact m/s window derived from the original 7.3.80 pace bounds.
+        new TrackValidator().validate(track, serverTimeMillis, config.minSpeedMps(), config.maxSpeedMps());
         if (config.mode().isCredit() && (serverPoints == null || serverPoints.isEmpty())) {
             throw new IllegalArgumentException("计分跑服务器点位为空，已停止生成");
         }

@@ -42,11 +42,13 @@ public final class RunFragmentServerPointsContractTest {
         assertTrue(source.contains("uuid, 1)"));
     }
 
-    /** V75b: the speed window reads [speedTop, speedBottom] — not inverted. */
-    @Test public void speedWindowIsNotInverted() throws Exception {
+    /** V96: speedTop/speedBottom are pace(min/km) bounds, converted to the m/s generation window. */
+    @Test public void speedWindowDerivesFromPaceBoundsNotInverted() throws Exception {
         String source = source();
-        assertTrue(source.contains("double minSpeed = Math.max(2.11, config.speedTop());"));
-        assertTrue(source.contains("double maxSpeed = Math.min(10.01, config.speedBottom());"));
+        assertTrue(source.contains("double minSpeed = config.minSpeedMps();"));
+        assertTrue(source.contains("double maxSpeed = config.maxSpeedMps();"));
+        assertTrue(!source.contains("Math.max(2.11, config.speedTop())"));
+        assertTrue(!source.contains("Math.min(10.01, config.speedBottom())"));
     }
 
     /** No local permutation remains in the credit-run point pipeline. */

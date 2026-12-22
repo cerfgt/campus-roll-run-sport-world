@@ -121,6 +121,8 @@ data == false                         → BRANCH_GT4     拉起 GT4 滑块
 
 **轨迹生成（TrackGenerator）**：5 秒采样窗口；速度在规则窗口内做正弦扰动 + 相邻采样加速度限制；总距离按速度权重分配；位置沿闭合环单向连续插值（跨圈不折返）；时钟偏差 / 最短时长 / 最小距离 fail-closed。
 
+**速度/配速语义（RunModeConfig / TrackGenerator / TrackValidator / RunPayloadBuilder）**：服务端规则里的 `speedTop`/`speedBottom` 是**配速（min/km）上下界**（快端取小值、慢端取大值，默认 `2.11` / `10.01`），不是 m/s 速度窗口；生成与校验用的 m/s 窗口由配速派生 `[(50/3)/speedBottom, (50/3)/speedTop]`，提交侧 `speed` 字段 = `round(平均配速, 2)×1000`（毫·分/公里）。契约测试 `SpeedSemanticsContractTest` 守护该语义。
+
 **顺序跑路径择优（SequenceRouteCalculator）**：对 N 个打卡点做 DFS 全排列，逐排列计算相邻点球面直线总距，升序排序后按规则带三桶选择：
 
 ```
@@ -205,7 +207,7 @@ bash build-final.sh -PAPP_ID=com.campus.runne1 assembleRelease
 
 **输出**：`app/build/outputs/apk/release/app-release.apk`
 
-**测试**：`./gradlew testDebugUnitTest`（136 个单测：协议签名、退出登录契约、登录分支判定与反例、轨迹算法、顺序跑择优、表单装配、UI 契约等）
+**测试**：`./gradlew testDebugUnitTest`（141 个单测：协议签名、退出登录契约、登录分支判定与反例、速度/配速语义（speedTop/speedBottom=配速 min/km 上下界）、轨迹算法、顺序跑择优、表单装配、UI 契约等）
 
 ## 使用说明
 

@@ -270,12 +270,12 @@ public final class RunFragment extends Fragment {
                                  long seconds, double distance) {
         try {
             long now = System.currentTimeMillis();
-            // V75b: server speedTop = fastest pace (= min m/s), speedBottom = slowest pace (= max m/s).
-            // Verified against runRuleModel {speedTop:2.17, speedBottom:10.0} — the sensible
-            // m/s window is [speedTop, speedBottom]. The old derivation was inverted and
-            // clamped every sample to 10 m/s, then failed the average-speed gate.
-            double minSpeed = Math.max(2.11, config.speedTop());
-            double maxSpeed = Math.min(10.01, config.speedBottom());
+            // 7.3.80: runRuleModel.speedTop/speedBottom are PACE bounds in min/km (fast=small,
+            // slow=large), NOT an m/s window. Convert to the m/s generation window:
+            //   minSpeed = (50/3)/speedBottom (slow bound), maxSpeed = (50/3)/speedTop (fast bound)
+            // e.g. server {speedTop:2.17, speedBottom:10.0} -> [1.6667, 7.6805] m/s.
+            double minSpeed = config.minSpeedMps();
+            double maxSpeed = config.maxSpeedMps();
             Track generated = new TrackGenerator(now).generate(route, seconds * 1000, distance, now, now,
                     minSpeed, maxSpeed);
             SessionStore session = SessionStore.get(requireContext());

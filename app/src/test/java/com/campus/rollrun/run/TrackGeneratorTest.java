@@ -17,7 +17,8 @@ public class TrackGeneratorTest {
         for (int i = 0; i < track.points.size(); i++) {
             TrackPoint p = track.points.get(i);
             if (p.elapsedSeconds > 0) {
-                assertTrue(p.speed >= 2.11 && p.speed <= 10.01);
+                // 7.3.80: default rule pace window [2.11,10.01] min/km -> m/s [1.6650,7.8989].
+                assertTrue(p.speed >= (50.0 / 3.0) / 10.01 - 1e-6 && p.speed <= (50.0 / 3.0) / 2.11 + 1e-6);
                 assertTrue(p.cadence >= 140 && p.cadence <= 200);
             }
             assertEquals(i * 5L, p.elapsedSeconds);
