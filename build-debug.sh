@@ -118,8 +118,10 @@ fi
 # Post-build assertion: an injected salt must show up in a classes*.dex.
 if [[ -n "${NETLAYER_KEY5:-}" ]]; then
     salt_found=0
+    # Only APKs produced by THIS run: a stale output from the other variant
+    # would otherwise give a false pass.
     for apk in app/build/outputs/apk/*/*.apk; do
-        [[ -f "$apk" ]] || continue
+        [[ -f "$apk" && "$apk" -nt "$BUILD_STAMP" ]] || continue
         while IFS= read -r entry; do
             case "$entry" in classes*.dex) ;; *) continue ;; esac
             if unzip -p "$apk" "$entry" 2>/dev/null | strings -a | grep -F "$NETLAYER_KEY5" >/dev/null; then

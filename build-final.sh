@@ -131,12 +131,14 @@ if [[ -n "${SHIM_DIR:-}" ]]; then
 fi
 
 # Post-build assertion: when NETLAYER_KEY5 was injected, it must be readable
-# inside some classes*.dex of a produced APK (it is a BuildConfig constant).
-# Otherwise the property never reached the compiler and the build is unusable.
+# inside some classes*.dex of the APK(s) produced by THIS run (it is a
+# BuildConfig constant). Otherwise the property never reached the compiler and
+# the build is unusable. Only APKs newer than BUILD_STAMP are considered --
+# checking stale outputs from a previous variant would give a false pass.
 if [[ -n "${NETLAYER_KEY5:-}" ]]; then
     salt_found=0
     for apk in app/build/outputs/apk/*/*.apk; do
-        [[ -f "$apk" ]] || continue
+        [[ -f "$apk" && "$apk" -nt "$BUILD_STAMP" ]] || continue
         while IFS= read -r entry; do
             case "$entry" in classes*.dex) ;; *) continue ;; esac
             # No grep -q (SIGPIPE under pipefail gives a false negative) and no
@@ -150,7 +152,7 @@ if [[ -n "${NETLAYER_KEY5:-}" ]]; then
         [[ "$salt_found" -eq 1 ]] && break
     done
     if [[ "$salt_found" -ne 1 ]]; then
-        echo "[FATAL] NETLAYER_KEY5 not baked into any APK under app/build/outputs/apk" >&2
+        echo "[FATAL] NETLAYER_KEY5 not baked into any APK produced by this run" >&2
         exit 5
     fi
 fi
